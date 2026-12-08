@@ -3,7 +3,7 @@
 # Question 1 : Reading the data
 import pandas as pd
 df=pd.read_excel('10_Life_Expectancy.xlsx')
-print(df)
+display(df)
 
 
 # %%
@@ -17,6 +17,11 @@ df.head(10)
 # %%
 # Question 4 : explanatory data analyses 
 df.describe()
+
+#-------------------------------------------------------------
+key_cols = ['Life expectancy', 'Adult Mortality', 'infant deaths', 'HIV/AIDS',
+            'BMI', 'GDP', 'Income composition of resources', 'Schooling']
+display(df[key_cols].describe().round(2))
 
 # %%
 # Question 5: Divide dataset into X and Y
@@ -78,8 +83,15 @@ combined_df = pd.concat([X, Y], axis=1)
 corr_matrix = combined_df.corr()
 print(corr_matrix)
 
+# plt.figure(figsize=(12, 10))
+# sns.heatmap(np.abs(corr_matrix), annot=False, cmap='YlGnBu')
+# plt.show()
+
+#----------------------------------------------------
 plt.figure(figsize=(12, 10))
-sns.heatmap(np.abs(corr_matrix), annot=False, cmap='YlGnBu')
+sns.heatmap(corr_matrix, annot=False, cmap='coolwarm', vmin=-1, vmax=1, center=0)
+plt.title('Correlation Heatmap of Features and Life Expectancy', fontsize=14)
+plt.tight_layout()
 plt.show()
 
 
@@ -216,6 +228,31 @@ print(f"Best Default Model by Test R²:  {best_def_r2} (R² = {df_r2.loc[best_de
 print(f"Best Default Model by Test MSE: {best_def_mse} (MSE = {df_mse.loc[best_def_mse, 'Test']:.4f})")
 print(f"Best Default Model by Test MAE: {best_def_mae} (MAE = {df_mae.loc[best_def_mae, 'Test']:.4f})")
 
+
+#------------------------------------------------------------------------
+# Bar charts for Default Parameters: Training vs. Test Set (Template Slide 6)
+fig, axes = plt.subplots(1, 3, figsize=(18, 5.5))
+default_metrics = [
+    ("R² Score (Default)", df_r2, "R²", (0, 1.12)),
+    ("MSE (Default)", df_mse, "MSE", (0, df_mse.values.max() * 1.18)),
+    ("MAE (Default)", df_mae, "MAE (Years)", (0, df_mae.values.max() * 1.18))
+]
+
+for ax, (title, m_df, ylabel, ylim) in zip(axes, default_metrics):
+    m_df.plot(kind='bar', ax=ax, rot=15, width=0.72, edgecolor='black')
+    ax.set_title(title, fontsize=13)
+    ax.set_ylabel(ylabel, fontsize=11)
+    ax.set_ylim(ylim)
+    ax.grid(axis='y', linestyle='--', alpha=0.4)
+    ax.legend(loc='upper center', ncol=2)
+    for container in ax.containers:
+        ax.bar_label(container, fmt='%.3f', padding=3, fontsize=8.5, fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+
+#-------------------------------------------------------------------------
+
 # Conclusions (Task 2.3):
 # 1. Training vs. Test Comparison: The default Decision Tree reaches R² = 1.0000 (MSE = 0.0000, MAE = 0.0000)
 #    on the training set because an unpruned tree (max_depth=None) memorizes every training instance,
@@ -281,15 +318,41 @@ coef_series = pd.Series(lr_model.coef_, index=X.columns).sort_values()
 print("--- Linear Regression Coefficients ---")
 print(coef_series)
 
-# Construct the bar plot
-plt.figure(figsize=(10, 6))
-coef_series.plot(kind='barh', color='teal', edgecolor='black')
-plt.title("Linear Regression Coefficients (Feature Influence on Life Expectancy)")
-plt.xlabel("Coefficient Value")
-plt.ylabel("Features")
-plt.axvline(0, color='red', linestyle='--', linewidth=1)
+# # Construct the bar plot
+# plt.figure(figsize=(10, 6))
+# coef_series.plot(kind='barh', color='teal', edgecolor='black')
+# plt.title("Linear Regression Coefficients (Feature Influence on Life Expectancy)")
+# plt.xlabel("Coefficient Value")
+# plt.ylabel("Features")
+# plt.axvline(0, color='red', linestyle='--', linewidth=1)
+# plt.tight_layout()
+# plt.show()
+
+#-----------------------------
+coef_sorted = coef_series.sort_values(ascending=False)
+bar_colors = ['#2b6cb0' if val > 0 else '#c53030' for val in coef_sorted.values]
+
+fig, ax = plt.subplots(figsize=(11, 7))
+bars = ax.barh(coef_sorted.index, coef_sorted.values, color=bar_colors, edgecolor='black', linewidth=0.6)
+ax.invert_yaxis()
+ax.axvline(0, color='black', linestyle='--', linewidth=1)
+ax.grid(axis='x', linestyle='--', alpha=0.4)
+
+for bar in bars:
+    val = bar.get_width()
+    offset = 0.4 if val >= 0 else -0.4
+    ha = 'left' if val >= 0 else 'right'
+    ax.text(val + offset, bar.get_y() + bar.get_height()/2, f'{val:+.2f}',
+            va='center', ha=ha, fontsize=9.5, fontweight='bold')
+
+ax.set_xlim(coef_sorted.min() - 4.5, coef_sorted.max() + 3.5)
+ax.set_title("Linear Regression Coefficients (Feature Influence on Life Expectancy)", fontsize=13)
+ax.set_xlabel("Coefficient Value (Years Impact across Scaled [0, 1] Range)", fontsize=11)
+ax.set_ylabel("Features", fontsize=11)
 plt.tight_layout()
 plt.show()
+
+#----------------------------
 
 # Print top positive and negative influencers
 print("\nTop 3 Positive Influencers on Life Expectancy:")
@@ -376,6 +439,32 @@ display(df_mse_comp)
 print("\n=== Comparison Task 2.3 (Default) vs. Task 2.5 (Tuned): MAE ===")
 display(df_mae_comp)
 
+#------------------------------------
+# Bar charts for Default vs. Fitted (Test Set) - matches df_r2_comp / df_mse_comp / df_mae_comp
+fig, axes = plt.subplots(1, 3, figsize=(18, 5.5))
+comp_specs = [
+    ("R² Performance: Default vs. Fitted (Test Set)", df_r2_comp[["Default Test R²", "Tuned Test R²"]], "R²", (0, 1.10)),
+    ("MSE Performance: Default vs. Fitted (Test Set)", df_mse_comp[["Default Test MSE", "Tuned Test MSE"]], "MSE", (0, df_mse_comp[["Default Test MSE", "Tuned Test MSE"]].values.max() * 1.18)),
+    ("MAE Performance: Default vs. Fitted (Test Set)", df_mae_comp[["Default Test MAE", "Tuned Test MAE"]], "MAE (Years)", (0, df_mae_comp[["Default Test MAE", "Tuned Test MAE"]].values.max() * 1.18))
+]
+
+for ax, (title, sub_df, ylabel, ylim) in zip(axes, comp_specs):
+    plot_df = sub_df.copy()
+    plot_df.columns = ["Default (Test)", "Fitted (Test)"]
+    plot_df.plot(kind='bar', ax=ax, rot=15, width=0.72, edgecolor='black')
+    ax.set_title(title, fontsize=12.5)
+    ax.set_ylabel(ylabel, fontsize=11)
+    ax.set_ylim(ylim)
+    ax.grid(axis='y', linestyle='--', alpha=0.4)
+    ax.legend(loc='upper center', ncol=2)
+    for container in ax.containers:
+        ax.bar_label(container, fmt='%.3f', padding=3, fontsize=8.5, fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+
+#-----------------------------------
+
 # Conclusions (Task 2.5):
 # 1. Impact of Hyperparameter Optimization:
 #    - SVM (C=100, gamma='scale') shows a massive improvement in Test R², MSE, and MAE compared to default C=1.
@@ -416,12 +505,24 @@ display(pred_df.head(10))
 sample_10 = pred_df.sample(n=10, random_state=42)
 x_labels = [f"Obs {idx}" for idx in sample_10.index]
 
+# plt.figure(figsize=(12, 6))
+# plt.plot(x_labels, sample_10["Real Values"], marker='o', linewidth=2.5, color='black', label="Real Values")
+# plt.plot(x_labels, sample_10["Linear Regression"], marker='s', linestyle='--', label="Linear Regression")
+# plt.plot(x_labels, sample_10["Decision Tree"], marker='^', linestyle='--', label="Decision Tree (Tuned)")
+# plt.plot(x_labels, sample_10["SVM"], marker='d', linestyle='--', label="SVM (Tuned)")
+# plt.plot(x_labels, sample_10["KNN"], marker='x', linestyle='--', label="KNN (Tuned)")
+
+#---------------------------------
 plt.figure(figsize=(12, 6))
-plt.plot(x_labels, sample_10["Real Values"], marker='o', linewidth=2.5, color='black', label="Real Values")
-plt.plot(x_labels, sample_10["Linear Regression"], marker='s', linestyle='--', label="Linear Regression")
-plt.plot(x_labels, sample_10["Decision Tree"], marker='^', linestyle='--', label="Decision Tree (Tuned)")
-plt.plot(x_labels, sample_10["SVM"], marker='d', linestyle='--', label="SVM (Tuned)")
-plt.plot(x_labels, sample_10["KNN"], marker='x', linestyle='--', label="KNN (Tuned)")
+x_pos = np.arange(len(x_labels))
+plt.scatter(x_pos, sample_10["Real Values"], marker='X', s=140, color='black', zorder=5, label="Real Values")
+plt.scatter(x_pos, sample_10["Linear Regression"], marker='o', s=85, color='#1f77b4', zorder=4, label="Linear Regression")
+plt.scatter(x_pos, sample_10["Decision Tree"], marker='s', s=85, color='#ff7f0e', zorder=4, label="Decision Tree (Tuned)")
+plt.scatter(x_pos, sample_10["SVM"], marker='v', s=95, color='#2ca02c', zorder=4, label="SVM (Tuned)")
+plt.scatter(x_pos, sample_10["KNN"], marker='^', s=85, color='#d62728', zorder=4, label="KNN (Tuned)")
+plt.xticks(x_pos, x_labels, rotation=15)
+
+#-------------------------------
 
 plt.title("Sample Predictions vs. Real Values (10 Random Test Observations)")
 plt.xlabel("Observations (Test Set Index)")
@@ -487,15 +588,31 @@ axes[0].grid(True, alpha=0.3)
 
 # Right Plot: Bar chart of observations badly predicted by all 4 models
 bad_plot = bad_all_models[model_cols].copy()
-bad_plot.index = [f"{r['Country']} ({r['Year']})\n[Idx {i}]" for i, r in bad_all_models.iterrows()]
+# bad_plot.index = [f"{r['Country']} ({r['Year']})\n[Idx {i}]" for i, r in bad_all_models.iterrows()]
+# bad_plot.plot(kind='bar', ax=axes[1], edgecolor='black', width=0.8)
+# axes[1].set_title("Observations Badly Predicted by All 4 Models (Error > 5 Years)")
+# axes[1].set_ylabel("Absolute Error (Years)")
+# axes[1].set_xlabel("Test Observation (Country, Year, Index)")
+# axes[1].axhline(5.0, color='red', linestyle='--', linewidth=1, label='5-Year Threshold')
+# axes[1].tick_params(axis='x', rotation=30)
+# axes[1].legend()
+# axes[1].grid(True, alpha=0.3)
+
+#--------------------------------------------
+bad_plot.index = [
+    f"{r['Country'].replace(' (Islamic Republic of)', '')} ({r['Year']})\n[Idx {i}]"
+    for i, r in bad_all_models.iterrows()
+]
 bad_plot.plot(kind='bar', ax=axes[1], edgecolor='black', width=0.8)
 axes[1].set_title("Observations Badly Predicted by All 4 Models (Error > 5 Years)")
 axes[1].set_ylabel("Absolute Error (Years)")
 axes[1].set_xlabel("Test Observation (Country, Year, Index)")
 axes[1].axhline(5.0, color='red', linestyle='--', linewidth=1, label='5-Year Threshold')
-axes[1].tick_params(axis='x', rotation=30)
+plt.setp(axes[1].get_xticklabels(), rotation=25, ha='right')
 axes[1].legend()
 axes[1].grid(True, alpha=0.3)
+
+#-------------------------------------------
 
 plt.tight_layout()
 plt.show()
@@ -760,9 +877,18 @@ for i, (metric_name, kf_means, rs_means) in enumerate(comparisons):
     axes[i].set_title(f"Average {metric_name}: 5-Fold CV vs. Task 2.8")
     axes[i].set_xticks(x)
     axes[i].set_xticklabels(model_names, rotation=15)
+    # axes[i].set_ylabel(f"Mean {metric_name}")
+    # axes[i].legend()
+    # axes[i].grid(True, axis='y', alpha=0.3)
+
+    #---------------------------------------------------------
     axes[i].set_ylabel(f"Mean {metric_name}")
-    axes[i].legend()
+    max_val = max(kf_means.max(), rs_means.max())
+    axes[i].set_ylim(0, max_val * 1.22)
+    axes[i].legend(loc='upper center', ncol=2, fontsize=9)
     axes[i].grid(True, axis='y', alpha=0.3)
+
+    #---------------------------------------------------------
     
     # Add numerical labels above bars
     for rect in rects1:
@@ -798,5 +924,8 @@ display(comp_task3_vs_28)
 #    - In Task 3 (5-Fold CV), the dataset is partitioned into 5 strictly disjoint subsets so every country-year
 #      observation is tested once and used for training 4 times, providing a more systematic, unbiased estimate
 #      of generalization performance.
+
+# %%
+
 
 

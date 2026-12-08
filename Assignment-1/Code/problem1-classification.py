@@ -195,6 +195,23 @@ display(accuracy_df)
 
 #display(accuracy_df.plot(kind='bar', ylim=(0.75, 1.05), rot=0))
 
+#------------------------------------------------
+
+fig, ax = plt.subplots(figsize=(9, 5.5))
+accuracy_df.plot(kind='bar', ax=ax, rot=0, width=0.7)
+
+ax.set_title('Accuracy of Models with Default Parameters (Train vs. Test)', fontsize=13)
+ax.set_ylabel('Accuracy', fontsize=11)
+ax.set_ylim(0.75, 1.06)
+ax.grid(axis='y', linestyle='--', alpha=0.5)
+
+for container in ax.containers:
+    ax.bar_label(container, fmt='%.3f', padding=3, fontsize=9.5, fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+
+
 
 
 # %%
@@ -241,14 +258,56 @@ coef_df = pd.DataFrame({
 
 display(coef_df)
 
-plt.figure(figsize=(12, 10))
-sns.barplot(data=coef_df, x='Coefficient', y='Variable', palette='coolwarm')
-plt.axvline(0, color='black', linestyle='--', linewidth=1)
-plt.title('Logistic Regression Coefficients (Feature Influence on Passing)')
-plt.xlabel('Coefficient Value')
-plt.ylabel('Independent Variables')
+# plt.figure(figsize=(12, 10))
+# sns.barplot(data=coef_df, x='Coefficient', y='Variable', palette='coolwarm')
+# plt.axvline(0, color='black', linestyle='--', linewidth=1)
+# plt.title('Logistic Regression Coefficients (Feature Influence on Passing)')
+# plt.xlabel('Coefficient Value')
+# plt.ylabel('Independent Variables')
+# plt.tight_layout()
+# plt.show()
+
+#------------------------------------------------------------
+
+top_coef_df = pd.concat([coef_df.head(8), coef_df.tail(8)]).sort_values(by='Coefficient', ascending=False)
+bar_colors = ['#2b6cb0' if val > 0 else '#c53030' for val in top_coef_df['Coefficient']]
+
+fig, ax = plt.subplots(figsize=(11, 7))
+bars = ax.barh(
+    top_coef_df['Variable'],
+    top_coef_df['Coefficient'],
+    color=bar_colors,
+    edgecolor='black',
+    linewidth=0.6
+)
+
+ax.invert_yaxis()
+ax.axvline(0, color='black', linestyle='--', linewidth=1)
+ax.grid(axis='x', linestyle='--', alpha=0.4)
+
+for bar in bars:
+    val = bar.get_width()
+    offset = 0.6 if val >= 0 else -0.6
+    ha = 'left' if val >= 0 else 'right'
+    ax.text(
+        val + offset,
+        bar.get_y() + bar.get_height() / 2,
+        f'{val:+.2f}',
+        va='center',
+        ha=ha,
+        fontsize=10,
+        fontweight='bold'
+    )
+
+ax.set_xlim(top_coef_df['Coefficient'].min() - 4, top_coef_df['Coefficient'].max() + 5)
+ax.set_title('Top Positive & Negative Logistic Regression Coefficients (Feature Influence on Passing)', fontsize=13)
+ax.set_xlabel('Coefficient Value (Log-Odds Impact on Passing)', fontsize=11)
+ax.set_ylabel('Independent Variables', fontsize=11)
+ax.tick_params(axis='both', labelsize=10.5)
+
 plt.tight_layout()
 plt.show()
+
 
 
 # %%
@@ -276,6 +335,26 @@ comparison_df = pd.concat([accuracy_df, optimized_df], axis=1)
 display(comparison_df)
 
 #display(comparison_df[['Test Accuracy', 'Optimized Test']].plot(kind='bar', ylim=(0.75, 0.98), rot=0))
+
+#------------------------------------------------------
+
+fig, ax = plt.subplots(figsize=(9, 5.5))
+plot_df = comparison_df[['Test Accuracy', 'Optimized Test']].rename(
+    columns={'Test Accuracy': 'Default (Test)', 'Optimized Test': 'Fitted (Test)'}
+)
+plot_df.plot(kind='bar', ax=ax, rot=0, width=0.7)
+
+ax.set_title('Test Accuracy: Default vs. Fitted Parameters', fontsize=13)
+ax.set_ylabel('Accuracy', fontsize=11)
+ax.set_ylim(0.75, 0.98)
+ax.grid(axis='y', linestyle='--', alpha=0.5)
+
+for container in ax.containers:
+    ax.bar_label(container, fmt='%.3f', padding=3, fontsize=9.5, fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+
 
 
 # %%
@@ -434,6 +513,14 @@ axes[1].set_title('Bar Plot of Average Test Accuracy (5 Runs)')
 axes[1].set_ylabel('Average Test Accuracy')
 axes[1].set_ylim(0.75, 0.98)
 axes[1].grid(axis='y', linestyle='--', alpha=0.5)
+
+#----------------------------------------------------------
+axes[1].bar_label(
+    axes[1].containers[0], fmt='%.3f', label_type='center',
+    color='white', fontsize=10, fontweight='bold'
+)
+#----------------------------------------------------------
+
 
 plt.tight_layout()
 plt.show()
@@ -608,16 +695,41 @@ print(f"Best individual model: {best_single_row['Model']} on {best_single_row['F
 # 5) Construct the Bar Plots for each ML method and for each of the performance metrics with average
 # performance results and compare the results with Task 2.8. Make conclusions.
 
-# 1. Construct the Bar Plot of average Test Accuracy across the 5 folds for each ML method
-fig, axes = plt.subplots(1, 2, figsize=(14, 5.5))
+# # 1. Construct the Bar Plot of average Test Accuracy across the 5 folds for each ML method
+# fig, axes = plt.subplots(1, 2, figsize=(14, 5.5))
 
-sns.barplot(data=fold_df, x='Model', y='Test_Accuracy', order=model_order, errorbar='sd', capsize=0.1, ax=axes[0])
-axes[0].set_title('Task 3.5: Average K-Fold Test Accuracy (5 Folds)')
-axes[0].set_ylabel('Average Test Accuracy')
-axes[0].set_ylim(0.75, 0.98)
-axes[0].grid(axis='y', linestyle='--', alpha=0.5)
+# sns.barplot(data=fold_df, x='Model', y='Test_Accuracy', order=model_order, errorbar='sd', capsize=0.1, ax=axes[0])
+# axes[0].set_title('Task 3.5: Average K-Fold Test Accuracy (5 Folds)')
+# axes[0].set_ylabel('Average Test Accuracy')
+# axes[0].set_ylim(0.75, 0.98)
+# axes[0].grid(axis='y', linestyle='--', alpha=0.5)
 
-# 2. Compare Task 3 (5-Fold CV) average results with Task 2.8 (5 Random Splits)
+# # 2. Compare Task 3 (5-Fold CV) average results with Task 2.8 (5 Random Splits)
+# comparison_2_8_vs_3 = pd.DataFrame({
+#     'Task 2.8 Mean (5 Random Splits)': summary_stats['mean'],
+#     'Task 2.8 Std': summary_stats['std'],
+#     'Task 3 Mean (5-Fold CV)': kfold_summary['mean'],
+#     'Task 3 Std': kfold_summary['std']
+# }).loc[model_order]
+
+# display(comparison_2_8_vs_3)
+
+# # Plot side-by-side comparison of Task 2.8 vs. Task 3
+# plot_comp_df = comparison_2_8_vs_3[['Task 2.8 Mean (5 Random Splits)', 'Task 3 Mean (5-Fold CV)']].reset_index()
+# plot_comp_df = plot_comp_df.melt(id_vars='Model', var_name='Evaluation Method', value_name='Average Test Accuracy')
+
+# sns.barplot(data=plot_comp_df, x='Model', y='Average Test Accuracy', hue='Evaluation Method', order=model_order, ax=axes[1])
+# axes[1].set_title('Comparison of Average Test Accuracy: Task 2.8 vs. Task 3')
+# axes[1].set_ylim(0.75, 0.98)
+# axes[1].grid(axis='y', linestyle='--', alpha=0.5)
+# axes[1].legend(loc='lower left')
+
+# plt.tight_layout()
+# plt.show()
+
+
+#---------------------------------------------------------------------------
+# Compare Task 3 (5-Fold CV) average results with Task 2.8 (5 Random Splits)
 comparison_2_8_vs_3 = pd.DataFrame({
     'Task 2.8 Mean (5 Random Splits)': summary_stats['mean'],
     'Task 2.8 Std': summary_stats['std'],
@@ -627,18 +739,34 @@ comparison_2_8_vs_3 = pd.DataFrame({
 
 display(comparison_2_8_vs_3)
 
-# Plot side-by-side comparison of Task 2.8 vs. Task 3
+# Prepare data for side-by-side comparison bar plot
 plot_comp_df = comparison_2_8_vs_3[['Task 2.8 Mean (5 Random Splits)', 'Task 3 Mean (5-Fold CV)']].reset_index()
 plot_comp_df = plot_comp_df.melt(id_vars='Model', var_name='Evaluation Method', value_name='Average Test Accuracy')
 
-sns.barplot(data=plot_comp_df, x='Model', y='Average Test Accuracy', hue='Evaluation Method', order=model_order, ax=axes[1])
-axes[1].set_title('Comparison of Average Test Accuracy: Task 2.8 vs. Task 3')
-axes[1].set_ylim(0.75, 0.98)
-axes[1].grid(axis='y', linestyle='--', alpha=0.5)
-axes[1].legend(loc='lower left')
+fig, ax = plt.subplots(figsize=(10, 5.5))
+sns.barplot(
+    data=plot_comp_df,
+    x='Model',
+    y='Average Test Accuracy',
+    hue='Evaluation Method',
+    order=model_order,
+    ax=ax
+)
+
+ax.set_title('Average Test Accuracy: 5 Random Splits (Task 2.8) vs. 5-Fold CV (Task 3)', fontsize=13)
+ax.set_ylabel('Average Test Accuracy', fontsize=11)
+ax.set_ylim(0.75, 0.98)
+ax.grid(axis='y', linestyle='--', alpha=0.5)
+ax.legend(loc='lower left')
+
+for container in ax.containers:
+    ax.bar_label(container, fmt='%.3f', padding=3, fontsize=9.5, fontweight='bold')
 
 plt.tight_layout()
 plt.show()
+
+#---------------------------------------------------------------------------
+
 
 # Conclusions:
 # - In Task 2.8 (5 random splits), Decision Tree ranked first (92.62%) and Logistic Regression ranked second (91.85%), 
@@ -647,6 +775,9 @@ plt.show()
 # - 5-Fold Cross-Validation (Task 3) produces much lower standard deviations across folds for Decision Tree (0.0041 vs. 0.0117), 
 #   SVM (0.0088 vs. 0.0235), and Logistic Regression (0.0159 vs. 0.0215) than the 5 random splits in Task 2.8, because 
 #   disjoint folds guarantee that every student observation is tested exactly once without overlapping test sets.
+
+
+# %%
 
 
 
